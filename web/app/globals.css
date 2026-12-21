@@ -1,0 +1,64 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Furrow (deal 1/3, seed utilitarian-high-contrast-phone-first-173f·c8070130·2026-12-21·r0)
+ * nav: top bar · signature: the damage outline on the vehicle photo · states: loading, empty, error, full
+ * axes: light/grotesk-sans/warm · posture: committed · contrast: pass · v2.0.0 */
+/* answered F4: aria-pressed is the selected vehicle side, not a second primary action */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the outlines on real photos carry the identity */
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css";
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 48px; padding: 0 var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-weight: 500; text-decoration: none; cursor: pointer; box-shadow: inset 0 1px 0 var(--color-sheet), 0 1px 1px var(--color-rule); white-space: nowrap; }
+.btn:hover { background: var(--color-paper-3); }
+.btn--primary { background: var(--color-accent); color: var(--color-accent-ink); border-color: color-mix(in oklab, var(--color-accent) 78%, var(--color-ink)); }
+.btn--primary:hover { background: color-mix(in oklab, var(--color-accent) 88%, var(--color-sheet)); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+.btn[aria-pressed="true"] { background: var(--color-accent-soft); border-color: var(--color-ink); }
+label.btn:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.field { display: block; font-size: var(--text-sm); color: var(--color-muted); }
+.field input, .field select, select.control { display: block; width: 100%; min-height: 48px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-md); }
+.field input:user-invalid { border-color: var(--color-error); }
+
+.bar { border-bottom: var(--rule-hair) solid var(--color-ink); background: var(--color-paper-2); }
+.page { max-width: 64rem; margin-inline: auto; padding: var(--space-lg) var(--gutter) var(--space-3xl); display: grid; gap: var(--space-lg); grid-template-columns: minmax(0, 1fr); }
+.ruled { border-top: var(--rule-hair) solid var(--color-ink); margin: 0; padding: 0; list-style: none; }
+.ruled > * { border-bottom: var(--rule-hair) solid var(--color-rule); padding: var(--space-sm) 0; }
+.entry { border-radius: var(--radius-entry); background: var(--color-paper-2); box-shadow: 0 0 0 1px var(--color-rule); padding: var(--space-md); }
+.muted { color: var(--color-muted); }
+.plate { font-family: var(--font-outlier); }
+.chip { display: inline-block; padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--color-paper-3); font-size: var(--text-sm); }
+.chip--good { background: var(--color-green-soft); }
+.chip--warn { background: var(--color-accent-soft); }
+.alert { border: var(--rule-hair) solid var(--color-error); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md); background: var(--color-paper-2); }
+.mock { border: 2px dashed var(--color-ink); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md); background: var(--color-accent-soft); }
+.skeleton { height: 8rem; border-radius: var(--radius-card); background: var(--color-paper-3); }
+
+.photo { position: relative; touch-action: manipulation; background: var(--color-paper-3); border-radius: var(--radius-card); overflow: hidden; }
+.photo img { width: 100%; }
+.photo svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 1px var(--color-ink)) drop-shadow(0 0 1px var(--color-ink)); }
+.photo.drawing { cursor: crosshair; touch-action: none; outline: 2px solid var(--color-focus); }
+.mark { fill: transparent; stroke: var(--color-accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.mark--on { fill: color-mix(in oklab, var(--color-accent) 30%, transparent); stroke: var(--color-ink); }
+.blurbox { fill: color-mix(in oklab, var(--color-ink) 70%, transparent); stroke: var(--color-sheet); vector-effect: non-scaling-stroke; }
+.vertex { fill: var(--color-sheet); stroke: var(--color-ink); vector-effect: non-scaling-stroke; }
+.number { position: absolute; transform: translate(-50%, -100%); padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-paper); font-size: var(--text-sm); pointer-events: none; }
+.guide { fill: none; stroke: var(--color-ink); stroke-width: 2; }
+
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.app > .page { width: 100%; }
+.bar { position: sticky; top: 0; z-index: var(--z-sticky); min-height: 56px; display: flex; align-items: center; padding: env(safe-area-inset-top) var(--space-md) 0; }
+.back { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 44px; text-decoration: none; font-weight: 500; }
+.icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs { display: flex; justify-content: center; gap: var(--space-lg); background: var(--color-paper-2); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.tabs a { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 56px; padding: 0 var(--space-md); border-bottom: 3px solid transparent; text-decoration: none; color: var(--color-muted); }
+.tabs a[aria-current="page"] { color: var(--color-ink); border-bottom-color: var(--color-accent); font-weight: 500; }
+.rows a { display: flex; align-items: center; min-height: 48px; text-decoration: none; }
+/* Phones: tabs sit under the thumb. */
+@media (max-width: 48rem) {
+  .tabs { position: fixed; inset: auto 0 0; z-index: var(--z-sticky-nav); gap: 0; border-bottom: 0; border-top: var(--rule-hair) solid var(--color-ink); padding-bottom: env(safe-area-inset-bottom); }
+  .tabs a { flex: 1; flex-direction: column; gap: 0; padding: var(--space-2xs); border-bottom: 0; border-top: 3px solid transparent; font-size: var(--text-xs); }
+  .tabs a[aria-current="page"] { border-top-color: var(--color-accent); }
+  .app > .page { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+.field textarea { display: block; width: 100%; min-height: 6rem; padding: var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-md); }

@@ -1,0 +1,29 @@
+[project]
+name = "rebuilt-api"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "pydantic-settings",
+    "sqlalchemy",
+    "alembic",
+    "psycopg[binary]",
+    "argon2-cffi",
+    "redis",
+    "rq",
+    "boto3",
+    "opencv-python-headless",
+    "numpy",
+    "reportlab",
+    "stripe>=17.2.0",
+    "pgserver",
+]
+
+[dependency-groups]
+dev = ["pytest", "httpx", "fakeredis", "moto[s3]"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

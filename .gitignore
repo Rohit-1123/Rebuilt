@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+.env.local
+var/
+node_modules/
+.next/
+ml/data/
+*.pt
+*.pth
+next-env.d.ts
+*.tsbuildinfo
+.hallmark/
+dist/
