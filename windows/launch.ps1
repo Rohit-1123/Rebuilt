@@ -34,7 +34,37 @@ function Open-Window {
 }
 
 if (-not $edge) { Show-Problem 'Microsoft Edge was not found.'; exit 1 }
-if (Test-App) { Open-Window | Out-Null; exit }   # already running: just show it
+function Get-WindowProcess {
+    Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" |
+        Where-Object { $_.CommandLine -like "*$data\window*" -and $_.CommandLine -notlike '*--type=*' }
+}
+
+# Only one launcher may own the servers. A second click must never start or stop anything.
+$mutex = New-Object Threading.Mutex($false, "Local\Rebuilt-$webPort")
+try { $owner = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owner = $true }
+if (-not $owner) {
+    if (Test-App) { Open-Window | Out-Null }
+    else { (New-Object -ComObject WScript.Shell).Popup('Rebuilt is still starting. It will open by itself.', 6, 'Rebuilt', 64) | Out-Null }
+    exit
+}
+
+# We own it, so anything of ours still running is left over from a launch that died. Clear it away.
+foreach ($window in Get-WindowProcess) { taskkill /PID $window.ProcessId | Out-Null }
+if ($installed) {
+    if (Test-Path "$data\pg\postmaster.pid") {
+        $ErrorActionPreference = 'Continue'
+        & $pgctl -D "$data\pg" -w -m fast stop 2>&1 | Out-Null
+        $ErrorActionPreference = 'Stop'
+    }
+    foreach ($port in [int]$env:API_PORT, $webPort) {
+        foreach ($listener in Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
+            $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
+            if ($process.ExecutablePath -like "$root\*") { taskkill /PID $process.ProcessId /T /F | Out-Null }
+            else { Show-Problem "Another program ($($process.Name)) is using port $port. Close it, then open Rebuilt again."; exit 1 }
+        }
+    }
+    Start-Sleep -Seconds 1
+}
 
 $logs = Join-Path $data 'logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
@@ -59,7 +89,9 @@ try {
         if ((Get-Date) -gt $deadline -or ($servers | Where-Object HasExited)) { throw "Rebuilt did not start. See the logs in $logs" }
         Start-Sleep -Seconds 1
     }
-    (Open-Window).WaitForExit()
+    Open-Window | Out-Null
+    # Edge may hand the window to another process, so watch for the window's profile rather than one process.
+    do { Start-Sleep -Seconds 3 } while (Get-WindowProcess)
 }
 catch { Show-Problem "$_" }
 finally {

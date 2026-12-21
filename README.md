@@ -6,7 +6,7 @@ Vehicle damage inspection: photograph a vehicle, review outlined damage, compare
 
 ## Install on Windows
 
-Download `Rebuilt-Setup-0.1.0.exe` from [Releases](https://github.com/Rohit-1123/Rebuilt/releases) and run it.
+Download `Rebuilt-Setup-0.1.1.exe` from [Releases](https://github.com/Rohit-1123/Rebuilt/releases) and run it.
 Nothing else is needed: Python, Node and PostgreSQL are included. Needs 64-bit Windows 10 or 11 with Microsoft Edge.
 Open **Rebuilt** and choose **Create new account**.
 
@@ -20,7 +20,7 @@ Build the installer yourself (needs uv, Node and Inno Setup 6): `powershell -Fil
 
 ## Windows app from a source checkout
 
-Run `powershell -ExecutionPolicy RemoteSigned -File windows\install.ps1` once. A **Rebuilt** icon appears on the desktop
+Run `powershell -ExecutionPolicy RemoteSigned -File windows\install.ps1` once. A **Rebuilt (source)** icon appears on the desktop
 and Start menu. It opens its own window with no consoles, and closing the window stops the servers. Logs are in
 `api/var/logs`. This needs Node, uv, Edge and this project folder; it is not a standalone installer for other PCs.
 
