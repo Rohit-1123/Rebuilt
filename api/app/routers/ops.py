@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
+from ..detector import get_detector
 from ..models import DetectionRun
 
 router = APIRouter()
@@ -25,7 +26,7 @@ def health(db: Session = Depends(get_db)):
             Redis.from_url(settings().redis_url, socket_timeout=2).ping()
     except Exception:
         raise HTTPException(503, "A backing service is unavailable.")
-    return {"status": "ok", "detector": settings().detector}
+    return {"status": "ok", "detector": get_detector().name}
 
 
 @router.get("/metrics", response_class=PlainTextResponse)

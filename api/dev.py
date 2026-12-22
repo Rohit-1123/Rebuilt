@@ -41,9 +41,6 @@ def database() -> None:
 
 if __name__ == "__main__":
     os.chdir(ROOT)
-    if "billing" not in settings().model_fields_set:
-        os.environ["BILLING"] = "simulated"
-        settings.cache_clear()
     database()
     command.upgrade(Config("alembic.ini"), "head")
     # The installed app has no console to show a generated password, so people sign up in the app instead.

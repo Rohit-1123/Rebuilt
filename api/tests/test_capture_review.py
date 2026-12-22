@@ -1,6 +1,11 @@
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import cv2
 
 from app.detector.mock import MockDetector
+from app.services import jobs
 
 from .conftest import captured, finish, picture, put, vehicle
 
@@ -72,3 +77,29 @@ def test_failed_detection_can_be_retried(client, monkeypatch):
     assert client.post(f"/api/v1/photos/{photo['id']}/detect").status_code == 202
     again = client.get(f"/api/v1/inspections/{inspection}").json()["photos"][0]
     assert again["detection_status"] == "done" and again["findings"]
+
+
+def test_retake_while_detection_is_running(client, monkeypatch):
+    """Detection and a retake must lock rows in the same order, or one of them dies in a deadlock."""
+    queued, running, resume = [], threading.Event(), threading.Event()
+
+    class Slow(MockDetector):
+        def detect(self, image):
+            running.set()
+            resume.wait(10)
+            return super().detect(image)
+
+    monkeypatch.setattr(jobs, "enqueue", queued.append)
+    monkeypatch.setattr(jobs, "get_detector", Slow)
+    body = {"vehicle_id": vehicle(client), "kind": "pickup"}
+    inspection_id = client.post("/api/v1/inspections", json=body).json()["id"]
+    assert put(client, inspection_id, "front", picture(1)).status_code == 200
+
+    with ThreadPoolExecutor(2) as pool:
+        detection = pool.submit(jobs.run_detection, queued[0])
+        assert running.wait(10)
+        retake = pool.submit(put, client, inspection_id, "front", picture(2))
+        time.sleep(1)  # let the retake reach the database locks
+        resume.set()
+        assert retake.result().status_code == 200
+        detection.result()

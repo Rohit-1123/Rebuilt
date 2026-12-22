@@ -35,6 +35,8 @@ Invoke-Step 'Copy web app' {
     robocopy "$root\web\.next\standalone" "$out\web" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$root\web\.next\static" "$out\web\.next\static" /E /NFL /NDL /NJH /NJS | Out-Null
     robocopy "$root\web\public" "$out\web\public" /E /NFL /NDL /NJH /NJS | Out-Null
+    # That build proxies to the installed app (port 47800). Remove it so start.bat and launch.ps1 rebuild.
+    Remove-Item -Recurse -Force "$root\web\.next"
 }
 Invoke-Step 'Copy API' {
     robocopy "$root\api\app" "$out\api\app" /E /XD __pycache__ /NFL /NDL /NJH /NJS | Out-Null

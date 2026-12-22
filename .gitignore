@@ -13,3 +13,7 @@ next-env.d.ts
 *.tsbuildinfo
 .hallmark/
 dist/
+# Roboflow exports: photos with unclear rights stay on this PC
+*.coco/
+*.onnx
+!api/app/detector/model.onnx

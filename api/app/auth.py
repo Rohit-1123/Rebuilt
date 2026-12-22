@@ -1,7 +1,7 @@
 import hashlib
 
 from argon2 import PasswordHasher
-from argon2.exceptions import Argon2Error
+from argon2.exceptions import Argon2Error, InvalidHashError
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,7 +24,7 @@ def verify(user: User | None, password: str) -> bool:
     try:
         # Hash even for unknown emails so response time does not reveal them.
         hasher.verify(user.password_hash if user else _DUMMY, password)
-    except Argon2Error:
+    except (Argon2Error, InvalidHashError):  # removed members have no real hash
         return False
     return user is not None and user.active
 

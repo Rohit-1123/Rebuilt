@@ -19,6 +19,7 @@ dependencies = [
     "reportlab",
     "stripe>=17.2.0",
     "pgserver",
+    "onnxruntime>=1.32.0",
 ]
 
 [dependency-groups]

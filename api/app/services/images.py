@@ -1,11 +1,9 @@
-import os
+import cv2
+import numpy as np
+from sqlalchemy import select
 
-os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", str(50_000_000))
-
-import cv2  # noqa: E402
-import numpy as np  # noqa: E402
-
-from ..config import settings  # noqa: E402
+from ..config import settings
+from ..models import Inspection, Photo
 
 MAX_SIDE = 2048
 
@@ -45,3 +43,11 @@ def quality(image: np.ndarray) -> tuple[float, float, list[str]]:
     elif light > s.bright_min:
         problems.append("The photo is too bright. Avoid direct glare.")
     return blur, light, problems
+
+
+def front_photos(db, org_id, key) -> dict:
+    """{key: id of the newest front photo}. key is Inspection.id or Inspection.vehicle_id."""
+    # ponytail: lists show the stored photo scaled down; save real thumbnails if lists load slowly.
+    rows = db.execute(select(key, Photo.id).join(Photo, Photo.inspection_id == Inspection.id)
+                      .where(Inspection.org_id == org_id, Photo.angle == "front").order_by(Photo.captured_at))
+    return dict(rows.all())

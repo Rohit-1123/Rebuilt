@@ -9,7 +9,8 @@ from ..auth import current_user, manager, owned
 from ..db import get_db
 from ..models import AuditEntry, Dispute, Finding, Inspection, Organisation, Photo, User, Vehicle, now
 from ..schemas import (AuditOut, Dashboard, DisputeIn, DisputeOut, InspectionRow, InspectionSummary, Resolution)
-from ..services import audit, plans
+from ..config import settings
+from ..services import audit, images, plans
 
 router = APIRouter()
 
@@ -19,7 +20,8 @@ def inspection_rows(db: Session, org_id, status: str | None, limit: int) -> list
          .where(Inspection.org_id == org_id).order_by(Inspection.created_at.desc()).limit(limit))
     if status:
         q = q.where(Inspection.status == status)
-    return [InspectionRow(**InspectionSummary.model_validate(i).model_dump(),
+    photos = images.front_photos(db, org_id, Inspection.id)
+    return [InspectionRow(**InspectionSummary.model_validate(i).model_dump(), photo_id=photos.get(i.id),
                           plate=v.plate, make=v.make, model=v.model) for i, v in db.execute(q)]
 
 
@@ -33,7 +35,7 @@ def dashboard(user: User = Depends(current_user), db: Session = Depends(get_db))
         vehicles=count(Vehicle), drafts=count(Inspection, Inspection.status == "draft"),
         completed=count(Inspection, Inspection.status == "completed"),
         open_disputes=count(Dispute, Dispute.status == "open"),
-        usage=plans.usage(db, user.org_id), limits=plans.PLANS[org.plan],
+        usage=plans.usage(db, user.org_id), limits=None if settings().billing == "off" else plans.PLANS[org.plan],
         recent=inspection_rows(db, user.org_id, None, 10))
 
 

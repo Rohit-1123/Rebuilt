@@ -45,6 +45,8 @@ export default function Capture() {
   const photo = taken.get(angle);
 
   const upload = async (file: File, force = false) => {
+    // The API refuses these, but the proxy in front of it fails first with no useful message.
+    if (file.size > 15 * 1024 * 1024) return setRejected({ file, message: "The photo is larger than 15 MB.", problems: [] });
     setBusy(true);
     setRejected(undefined);
     const form = new FormData();
@@ -60,6 +62,8 @@ export default function Capture() {
       setBusy(false);
     }
   };
+
+  const reviewed = photo?.findings.some((f) => f.review_status !== "pending");
 
   return (
     <Shell back={{ href: `/vehicles/${data.vehicle_id}`, text: "Vehicle" }}>
@@ -91,7 +95,8 @@ export default function Capture() {
           <label className={`btn ${taken.size < 4 ? "btn--primary" : ""}`} aria-disabled={busy}>
             {busy ? "Uploading" : photo ? `Retake ${angle} photo` : `Take ${angle} photo`}
             <input type="file" accept="image/*" capture="environment" className="visually-hidden" disabled={busy}
-                   onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) upload(f); }} />
+                   onChange={(e) => { const f = e.target.files?.[0]; e.target.value = "";
+                     if (f && (!reviewed || confirm("Retaking removes the findings you reviewed on this photo. Continue?"))) upload(f); }} />
           </label>
           <Alert>{error}</Alert>
           {taken.size === 4 && <Link className="btn btn--primary" href={`/inspections/${id}`}>Review findings</Link>}

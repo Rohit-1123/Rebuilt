@@ -53,16 +53,21 @@ def match(pickup: list, ret: list, h: np.ndarray | None) -> list[tuple]:
         why = "The two photos could not be lined up."
         return ([(None, r.id, "uncertain", why, None) for r in ret]
                 + [(p.id, None, "uncertain", why, None) for p in pickup])
-    out, used = [], set()
-    for r in ret:
-        warped = warp(r.polygon, h)
-        scores = [(overlap(p.polygon, warped), p) for p in pickup if p.id not in used]
-        best, p = max(scores, key=lambda s: s[0], default=(0.0, None))
+    warps = [warp(r.polygon, h) for r in ret]
+    scored = [(overlap(p.polygon, w), i, p) for i, w in enumerate(warps) for p in pickup]
+    # Pair the strongest matches first, so list order cannot hand one mark's pickup record to another.
+    scored.sort(key=lambda s: (s[0] >= SAME and s[2].damage_type == ret[s[1]].damage_type, s[0]), reverse=True)
+    pairs, used = {}, set()
+    for score, i, p in scored:
+        if score >= NONE and i not in pairs and p.id not in used:
+            pairs[i] = score, p
+            used.add(p.id)
+    out = []
+    for i, (r, warped) in enumerate(zip(ret, warps)):
+        best, p = pairs.get(i, (0.0, None))
         if p and best >= SAME and p.damage_type == r.damage_type:
-            used.add(p.id)
             out.append((p.id, r.id, "existing", "Matches damage recorded at pickup.", best))
-        elif p and best >= NONE:
-            used.add(p.id)
+        elif p:
             out.append((p.id, r.id, "uncertain", "Partly matches pickup damage, or the type differs.", best))
         elif any(not (0 <= x <= 1 and 0 <= y <= 1) for x, y in warped):
             out.append((None, r.id, "uncertain", "This area is outside the pickup photo.", None))

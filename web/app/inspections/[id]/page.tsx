@@ -71,6 +71,9 @@ function Review() {
     <Shell back={{ href: `/vehicles/${data.vehicle_id}`, text: "Vehicle" }}>
       <h1>{label(data.kind)} {open ? "review" : "inspection"}</h1>
       <MockBanner show={data.photos.some((p) => p.mock)} />
+      {open && data.photos.some((p) => p.by_hand) && (
+        <p className="muted">No damage model is installed. Mark damage yourself with <strong>Add damage</strong>.</p>
+      )}
       {!photo ? (
         <p className="muted">No photos yet. <Link href={`/inspections/${id}/capture`}>Take photos</Link></p>
       ) : (

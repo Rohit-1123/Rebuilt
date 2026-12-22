@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, Depends, FastAPI, Request
 
 from .config import settings
+from .detector import get_detector
 from .routers import (auth, billing, comparisons, dashboard, findings, inspections, ops, organisation, reports, team,
                       vehicles)
 from .services import jobs, limits
@@ -16,6 +17,7 @@ log = logging.getLogger("rebuilt.requests")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    get_detector()  # a bad model file should stop the start, not the first upload
     if not settings().redis_url:
         jobs.requeue_pending()
     yield

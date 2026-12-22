@@ -1,6 +1,5 @@
 """Backups: python -m app.backup              writes var/backups/<time>.zip (database and files)
 python -m app.backup restore <zip>    replaces the current data with the backup"""
-import os
 import shutil
 import subprocess
 import sys
@@ -49,6 +48,12 @@ def backup(folder: Path = DATA / "backups") -> Path:
     return target
 
 
+def safe(key: str) -> bool:
+    """A backup entry may only name a file inside the files folder."""
+    root = settings().files_dir.resolve()
+    return root in (root / key).resolve().parents
+
+
 def restore(source: Path) -> None:
     with factory()() as db:  # roles are not part of a dump
         if not db.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": APP_ROLE}):
@@ -60,7 +65,7 @@ def restore(source: Path) -> None:
                         f"--dbname={settings().database_url}", str(Path(tmp) / "db.dump")], check=True)
         for name in archive.namelist():
             key = name.removeprefix("files/")
-            if name.startswith("files/") and ".." not in key.split("/") and not os.path.isabs(key):
+            if name.startswith("files/") and safe(key):
                 storage.put(key, archive.read(name))
 
 

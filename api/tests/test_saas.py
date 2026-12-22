@@ -118,6 +118,7 @@ def test_dashboard_and_disputes(client):
 
 
 def test_plan_limits_and_simulated_billing(monkeypatch):
+    monkeypatch.setattr(settings(), "billing", "simulated")
     client = signed_in("free")
     cars = [vehicle(client) for _ in range(3)]
     extra = {"plate": "FOUR", "make": "a", "model": "b"}
@@ -129,10 +130,16 @@ def test_plan_limits_and_simulated_billing(monkeypatch):
     # Deleting does not refund this month's usage.
     again = client.post("/api/v1/inspections", json={"vehicle_id": cars[0], "kind": "pickup"})
     assert again.status_code == 402
-    assert client.post("/api/v1/billing/checkout", json={"plan": "pro"}).status_code == 503  # off by default
-    monkeypatch.setattr(settings(), "billing", "simulated")
     assert client.post("/api/v1/billing/checkout", json={"plan": "pro"}).json() == {"url": None}
     assert client.post("/api/v1/vehicles", json=extra).status_code == 201
+
+
+def test_nothing_is_limited_or_sold_when_billing_is_off():
+    client = signed_in("free")
+    for _ in range(4):
+        vehicle(client)
+    assert client.get("/api/v1/dashboard").json()["limits"] is None
+    assert client.post("/api/v1/billing/checkout", json={"plan": "pro"}).status_code == 503
 
 
 def test_stripe_webhook(monkeypatch):
@@ -228,3 +235,11 @@ def test_signed_in_users_are_rate_limited(client, monkeypatch):
     monkeypatch.setattr(settings(), "rate_per_minute", 3)
     codes = [client.get("/api/v1/auth/me").status_code for _ in range(5)]
     assert 429 in codes
+
+
+def test_restore_keeps_files_inside_the_files_folder():
+    from app.backup import safe
+
+    assert safe("org/photos/a.jpg")
+    for key in ("../x", "..\\..\\x", "org/..\\..\\x", "/x", "Q:x", "C:\\x", ""):
+        assert not safe(key), key

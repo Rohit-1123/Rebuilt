@@ -1,6 +1,6 @@
 export type Angle = "front" | "back" | "left" | "right";
 export const ANGLES: Angle[] = ["front", "back", "left", "right"];
-export const DAMAGE_TYPES = ["scratch", "dent", "crack", "broken_glass", "broken_lamp", "tyre_damage"];
+export const DAMAGE_TYPES = ["scratch", "dent", "crack", "broken_glass", "broken_lamp", "tyre_damage", "collision_damage"];
 export type Point = [number, number];
 export type Verdict = "existing" | "possibly_new" | "uncertain";
 
@@ -12,14 +12,14 @@ export type Redaction = { kind: "face" | "plate"; box: [number, number, number, 
 export type Photo = {
   id: string; angle: Angle; width: number; height: number; captured_at: string; redactions: Redaction[];
   redaction_confirmed_at: string | null; detection_status: "queued" | "done" | "failed";
-  detection_error: string | null; mock: boolean; findings: Finding[];
+  detection_error: string | null; mock: boolean; by_hand: boolean; findings: Finding[];
 };
 export type InspectionSummary = {
   id: string; vehicle_id: string; kind: "pickup" | "return"; pickup_id: string | null;
   status: "draft" | "completed"; created_at: string; completed_at: string | null;
 };
 export type Inspection = InspectionSummary & { photos: Photo[]; comparison_id: string | null };
-export type Vehicle = { id: string; plate: string; make: string; model: string; year: number | null };
+export type Vehicle = { id: string; plate: string; make: string; model: string; year: number | null; photo_id: string | null };
 export type VehicleDetail = Vehicle & { inspections: InspectionSummary[] };
 export type Item = {
   id: string; angle: Angle; pickup_finding_id: string | null; return_finding_id: string | null;
@@ -70,8 +70,8 @@ export type Dispute = {
   resolution: string | null; created_at: string;
 };
 export type Dashboard = {
-  vehicles: number; drafts: number; completed: number; open_disputes: number; usage: Usage; limits: Usage;
-  recent: (InspectionSummary & { plate: string; make: string; model: string })[];
+  vehicles: number; drafts: number; completed: number; open_disputes: number; usage: Usage; limits: Usage | null;
+  recent: (InspectionSummary & { plate: string; make: string; model: string; photo_id: string | null })[];
 };
 export type AuditEntry = { id: string; created_at: string; email: string | null; action: string; detail: Record<string, unknown> };
 export type Billing = {

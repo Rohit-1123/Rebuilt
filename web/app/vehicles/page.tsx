@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, type Vehicle } from "@/lib/api";
 import { useAction, useLoad } from "@/lib/useLoad";
-import { Alert, Loading, Shell } from "@/components/ui";
+import { Alert, Loading, Shell, Thumb } from "@/components/ui";
 
 export default function Vehicles() {
   const { data, error, reload } = useLoad<Vehicle[]>("/vehicles");
@@ -44,9 +44,10 @@ export default function Vehicles() {
         <ul className="ruled">
           {data.map((v) => (
             <li key={v.id}>
-              <Link href={`/vehicles/${v.id}`} className="flex justify-between gap-3 py-2 no-underline">
+              <Link href={`/vehicles/${v.id}`} className="flex items-center gap-3 py-2 no-underline">
+                <Thumb id={v.photo_id} />
                 <span className="font-medium">{v.make} {v.model} {v.year}</span>
-                <span className="plate">{v.plate}</span>
+                <span className="plate ml-auto">{v.plate}</span>
               </Link>
             </li>
           ))}

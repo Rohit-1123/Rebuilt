@@ -34,6 +34,7 @@ label.btn:focus-within { outline: 2px solid var(--color-focus); outline-offset: 
 .mock { border: 2px dashed var(--color-ink); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md); background: var(--color-accent-soft); }
 .skeleton { height: 8rem; border-radius: var(--radius-card); background: var(--color-paper-3); }
 
+.thumb { flex: none; width: 72px; height: 54px; object-fit: cover; border-radius: var(--radius-card); background: var(--color-paper-3); }
 .photo { position: relative; touch-action: manipulation; background: var(--color-paper-3); border-radius: var(--radius-card); overflow: hidden; }
 .photo img { width: 100%; }
 .photo svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 1px var(--color-ink)) drop-shadow(0 0 1px var(--color-ink)); }

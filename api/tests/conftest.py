@@ -20,7 +20,7 @@ def database(tmp_path_factory):
     import pgserver
 
     server = pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="delete")
-    os.environ.update(DATABASE_URL=server.get_uri(), REDIS_URL="", S3_ENDPOINT="",
+    os.environ.update(DATABASE_URL=server.get_uri(), REDIS_URL="", S3_ENDPOINT="", DETECTOR="mock",
                       FILES_DIR=str(tmp_path_factory.mktemp("files")))
     settings.cache_clear()
     cfg = Config(str(ROOT / "alembic.ini"))

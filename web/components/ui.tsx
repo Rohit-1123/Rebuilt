@@ -63,3 +63,9 @@ export const MockBanner = ({ show }: { show: boolean }) =>
       <strong>Mock detector.</strong> The outlines are invented test data. No real damage detection is running.
     </p>
   ) : null;
+
+export const Thumb = ({ id }: { id: string | null }) =>
+  id ? (
+    // eslint-disable-next-line @next/next/no-img-element -- private image, served with the session cookie
+    <img className="thumb" src={`/api/v1/photos/${id}/image`} alt="" loading="lazy" />
+  ) : <span className="thumb" aria-hidden="true" />;

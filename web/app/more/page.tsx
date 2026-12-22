@@ -1,19 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, type Billing } from "@/lib/api";
+import { useLoad } from "@/lib/useLoad";
 import { installPrompt } from "@/components/CatchInstall";
 import { Shell, canManage, useMe } from "@/components/ui";
 
 export default function More() {
   const me = useMe();
+  const billing = useLoad<Billing>("/billing").data;
   const [installed, setInstalled] = useState(true);
   const [help, setHelp] = useState(false);
   useEffect(() => setInstalled(matchMedia("(display-mode: standalone)").matches), []);
 
   const links = [
     ...(canManage(me) ? [["/team", "Team"], ["/audit", "Audit log"]] : []),
-    ["/billing", "Plan"], ["/account", "Account"],
+    ...(billing && billing.mode !== "off" ? [["/billing", "Plan"]] : []), ["/account", "Account"],
   ];
   const signOut = async () => {
     await api("/auth/logout", "POST").catch(() => {});

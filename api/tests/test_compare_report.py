@@ -1,8 +1,13 @@
+import os
+import subprocess
+import sys
 import uuid
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
 
+from app.config import ROOT
 from app.services import compare, report
 
 from .conftest import captured, finish, picture, vehicle
@@ -69,3 +74,21 @@ def test_report_needs_blur_confirmation(client):
     pdf = client.get(f"/api/v1/reports/{made.json()['id']}")
     assert pdf.content.startswith(b"%PDF") and pdf.headers["content-type"] == "application/pdf"
     assert client.get(f"/api/v1/reports/{uuid.uuid4()}").status_code == 404
+
+
+def test_match_does_not_depend_on_finding_order():
+    """A new mark listed first must not take the pickup record of an unchanged one."""
+    def dent(id_, x):
+        return SimpleNamespace(id=id_, damage_type="dent", polygon=[[x, .2], [x + .2, .2], [x + .2, .4], [x, .4]])
+
+    result = compare.match([dent("old", .3)], [dent("new", .45), dent("same", .3)], np.eye(3))
+    assert {(p, r, v) for p, r, v, *_ in result} == {(None, "new", "possibly_new"), ("old", "same", "existing")}
+
+
+def test_app_import_caps_image_size():
+    """Needs a fresh process: OpenCV reads the cap when it is first imported."""
+    code = ("import app.main, numpy as np; from app.services import images; import cv2; "
+            "data = cv2.imencode('.png', np.zeros((8000, 8000), np.uint8))[1].tobytes(); "
+            "assert images.decode(data) is None")
+    env = {k: v for k, v in os.environ.items() if k != "OPENCV_IO_MAX_IMAGE_PIXELS"}
+    subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, check=True)

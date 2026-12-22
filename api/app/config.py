@@ -10,7 +10,8 @@ DATA = Path(os.environ.get("REBUILT_DATA") or ROOT / "var")
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=(ROOT / ".env", DATA / ".env"), extra="ignore")
+    model_config = SettingsConfigDict(env_file=(ROOT / ".env", DATA / ".env"), extra="ignore",
+                                      protected_namespaces=())
 
     database_url: str = ""
     redis_url: str = ""  # empty: detection runs on one background thread
@@ -21,7 +22,9 @@ class Settings(BaseSettings):
     files_dir: Path = DATA / "files"
     cookie_secure: bool = False  # set true behind HTTPS
     session_hours: int = 12
-    detector: str = "mock"
+    detector: str = ""  # empty: rfdetr when the model file exists, otherwise none (mark by hand)
+    model_path: Path | None = None  # empty: model.onnx in the data folder, then the bundled one
+    score_min: float = 0.4  # calibration: raise for fewer false alarms, lower to miss less
 
     signup_enabled: bool = True
     rate_per_minute: int = 600  # per signed-in user

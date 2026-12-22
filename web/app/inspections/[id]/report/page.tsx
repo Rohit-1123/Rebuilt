@@ -16,6 +16,7 @@ function Blur({ photo, saved }: { photo: Photo; saved: () => Promise<void> }) {
   const tap = ([x, y]: Point) => {
     if (!corner) return setCorner([x, y]);
     const [a, b] = corner;
+    if (Math.abs(x - a) < 0.01 || Math.abs(y - b) < 0.01) return; // a double tap would cover nothing
     setBoxes([...boxes, { kind, box: [Math.min(a, x), Math.min(b, y), Math.abs(x - a), Math.abs(y - b)] }]);
     setCorner(undefined);
   };

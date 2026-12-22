@@ -35,6 +35,7 @@ def detail(db: Session, inspection: Inspection) -> InspectionOut:
         item, run = PhotoOut.model_validate(photo), runs[photo.id]
         item.detection_status, item.detection_error = run.status, run.error
         item.model_version, item.mock = run.model_version, run.model_name == "mock"
+        item.by_hand = run.model_name == "none"
         item.findings = [FindingOut.model_validate(f) for f in findings if f.photo_id == photo.id]
         out.append(item)
     comparison_id = db.scalar(select(Comparison.id).where(Comparison.return_id == inspection.id))

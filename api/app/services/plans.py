@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..models import AuditEntry, Organisation, User, Vehicle, now
 
 PLANS = {
@@ -29,6 +30,8 @@ def usage(db: Session, org_id: uuid.UUID) -> dict:
 
 
 def require_room(db: Session, org_id: uuid.UUID, what: str) -> None:
+    if settings().billing == "off":
+        return  # nothing is being sold, so nothing is limited
     # Locking the organisation row stops two requests both taking the last place.
     org = db.scalar(select(Organisation).where(Organisation.org_id == org_id).with_for_update())
     limit = PLANS[org.plan][what]

@@ -41,6 +41,7 @@ class VehicleOut(Out):
     make: str
     model: str
     year: int | None
+    photo_id: uuid.UUID | None = None  # latest front photo, for lists
 
 
 class InspectionIn(BaseModel):
@@ -97,6 +98,7 @@ class PhotoOut(Out):
     detection_error: str | None = None
     model_version: str = ""
     mock: bool = False
+    by_hand: bool = False  # no model looked at this photo
     findings: list[FindingOut] = []
 
 
@@ -216,6 +218,7 @@ class InspectionRow(InspectionSummary):
     plate: str
     make: str
     model: str
+    photo_id: uuid.UUID | None = None
 
 
 class Dashboard(BaseModel):
@@ -224,7 +227,7 @@ class Dashboard(BaseModel):
     completed: int
     open_disputes: int
     usage: dict[str, int]
-    limits: dict[str, int]
+    limits: dict | None  # None when billing is off
     recent: list[InspectionRow]
 
 

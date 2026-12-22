@@ -35,12 +35,16 @@ def requeue_pending() -> None:
 
 def run_detection(run_id: uuid.UUID) -> None:
     with factory()() as db:
-        run = db.get(DetectionRun, run_id, with_for_update=True)
-        if run is None or run.status != "queued":
-            return  # photo was retaken, or the job was delivered twice
+        run = db.get(DetectionRun, run_id)
+        # Lock the photo before the run. A retake locks them in that order; the reverse order deadlocks.
+        photo = run and db.get(Photo, run.photo_id, with_for_update={"read": True, "key_share": True})
+        if photo is None:
+            return  # photo was retaken
+        db.refresh(run, with_for_update=True)
+        if run.status != "queued":
+            return  # the job was delivered twice
         set_tenant(db, run.org_id)
         try:
-            photo = db.get(Photo, run.photo_id)
             detector = get_detector()
             for d in detector.detect(decode(storage.get(photo.storage_key))):
                 db.add(Finding(org_id=run.org_id, photo_id=photo.id, run_id=run.id, damage_type=d.damage_type,

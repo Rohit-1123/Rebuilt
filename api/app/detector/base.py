@@ -3,7 +3,8 @@ from typing import Protocol
 
 import numpy as np
 
-DAMAGE_TYPES = ("scratch", "dent", "crack", "broken_glass", "broken_lamp", "tyre_damage")
+DAMAGE_TYPES = ("scratch", "dent", "crack", "broken_glass", "broken_lamp", "tyre_damage",
+                "collision_damage")
 
 
 @dataclass(frozen=True)

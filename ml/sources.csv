@@ -1,1 +1,2 @@
 image_or_batch,source,licence,licence_url,commercial_use,split,added_on
+"Car Damage Images v3, 300 images",https://universe.roboflow.com/car-damage-kadad/car-damage-images,CC BY 4.0 as claimed by the uploader; some photos have Getty/Alamy watermarks,https://creativecommons.org/licenses/by/4.0/,no,train/valid/test,2026-12-22

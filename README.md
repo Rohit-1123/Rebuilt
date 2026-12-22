@@ -2,7 +2,10 @@
 
 Vehicle damage inspection: photograph a vehicle, review outlined damage, compare pickup with return.
 
-**The detector is a mock.** It invents outlines so the app flow can be tested. It does not find damage.
+**The bundled damage model finds crash damage but mostly misses dents, scratches and broken glass.** Check every photo
+yourself. The model is stored with [Git LFS](https://git-lfs.com): run `git lfs install` before cloning, or `git lfs pull`
+after. Without the file you mark damage by hand.
+Accuracy and training: [ml/README.md](ml/README.md). `DETECTOR=mock` invents outlines for testing.
 
 ## Install on Windows
 
@@ -74,12 +77,20 @@ path yet.
 Organisations are separated twice: every query filters by organisation, and PostgreSQL row-level security
 (role `rebuilt_app`) blocks other rows even if a query forgets.
 
-## Payments (test mode only)
+## Payments
 
-By default `dev.py` uses simulated billing: changing plan takes no payment. For Stripe test mode, set
-`BILLING=stripe`, a `sk_test_` key and two recurring price IDs, then forward webhooks:
-`stripe listen --forward-to localhost:8000/api/v1/billing/webhook` and put its `whsec_` secret in
-`STRIPE_WEBHOOK_SECRET`. Live keys are refused. This has not been run against Stripe itself.
+Off by default: there are no plan limits and no Plan screen. `BILLING=simulated` or `BILLING=stripe` (test keys only;
+never run against Stripe itself) turns them on; the settings are in `.env.example`.
+
+## Sample data
+
+With the app running, fill an existing account with a drawn vehicle, its photos and a comparison:
+
+```powershell
+cd api; uv run python ../samples/load.py you@example.com your-password
+```
+
+The pictures are drawings, not photographs.
 
 ## Backups and monitoring
 
