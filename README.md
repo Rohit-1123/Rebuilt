@@ -9,7 +9,7 @@ Accuracy and training: [ml/README.md](ml/README.md). `DETECTOR=mock` invents out
 
 ## Install on Windows
 
-Download `Rebuilt-Setup-0.1.1.exe` from [Releases](https://github.com/Rohit-1123/Rebuilt/releases) and run it.
+Download the newest `Rebuilt-Setup-<version>.exe` from [Releases](https://github.com/Rohit-1123/Rebuilt/releases) and run it.
 Nothing else is needed: Python, Node and PostgreSQL are included. Needs 64-bit Windows 10 or 11 with Microsoft Edge.
 Open **Rebuilt** and choose **Create new account**.
 

@@ -1,5 +1,5 @@
 # Builds dist\Rebuilt-Setup-<version>.exe. Needs uv, Node and Inno Setup 6 on the build PC only.
-param([string]$Version = '0.1.1')
+param([string]$Version = '0.1.2')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $out = Join-Path $root 'dist\app'
