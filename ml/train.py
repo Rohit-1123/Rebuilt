@@ -13,12 +13,13 @@
 # ///
 """Train the damage model and export it for the app:  uv run ml/train.py ml/data/<export>
 
-Settings are chosen for a 6 GB GPU and a laptop that runs hot: the smallest segmentation model, small batches,
-two data workers.
+Settings are chosen for a 6 GB GPU and a laptop that runs hot: a small segmentation model, small batches,
+no extra data workers: each would reserve gigabytes of memory, which Windows backs with its page file on C:.
 """
 import argparse
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from check_dataset import check
@@ -30,6 +31,7 @@ def main() -> None:
     args.add_argument("--epochs", type=int, default=50)
     args.add_argument("--batch", type=int, default=2)
     args.add_argument("--out", type=Path, default=Path(__file__).parent / "data" / "run")
+    args.add_argument("--size", choices=("Nano", "Small"), default="Nano")
     a = args.parse_args()
 
     problems, counts = check(a.dataset)
@@ -39,11 +41,14 @@ def main() -> None:
         sys.exit("\n".join(problems[:40]))
     print("\n".join(problems[:40]))  # a class with no examples, or one the app ignores: trainable, but note it
 
-    from rfdetr import RFDETRSegNano
+    a.out.mkdir(parents=True, exist_ok=True)
+    tempfile.tempdir = str(a.out.resolve())  # each 500 MB checkpoint is written here first; C: may be nearly full
 
-    model = RFDETRSegNano(gradient_checkpointing=True)
+    import rfdetr
+
+    model = getattr(rfdetr, f"RFDETRSeg{a.size}")(gradient_checkpointing=True)
     model.train(dataset_dir=str(a.dataset), epochs=a.epochs, batch_size=a.batch, grad_accum_steps=max(1, 4 // a.batch),
-                num_workers=2, early_stopping=True, output_dir=str(a.out))
+                num_workers=0, early_stopping=True, output_dir=str(a.out))
     model.export(output_dir=str(a.out))
     exported = max(a.out.glob("*.onnx"), key=lambda p: p.stat().st_mtime)
     shutil.copy(exported, a.out / "model.onnx")

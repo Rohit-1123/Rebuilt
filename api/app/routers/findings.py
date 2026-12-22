@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from ..auth import current_user, owned
 from ..db import get_db
 from ..models import Finding, FindingEvent, Photo, User
-from ..schemas import FindingIn, FindingOut, FindingPatch
+from ..schemas import Assessment, FindingIn, FindingOut, FindingPatch
 from ..services import audit
 from .inspections import draft
 
@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 def snapshot(f: Finding) -> dict:
-    return {"damage_type": f.damage_type, "polygon": f.polygon}
+    return {"damage_type": f.damage_type, "polygon": f.polygon, "severity": f.severity, "repair_cost": f.repair_cost}
 
 
 def record(db: Session, finding: Finding, user: User, action: str, before: dict | None):
@@ -59,6 +59,24 @@ def review(finding_id: uuid.UUID, body: FindingPatch, user: User = Depends(curre
         finding.review_status = action
     finding.reviewed_by = user.id
     record(db, finding, user, action, before)
+    db.commit()
+    return finding
+
+
+@router.put("/findings/{finding_id}/assessment", response_model=FindingOut)
+def assess(finding_id: uuid.UUID, body: Assessment, user: User = Depends(current_user),
+           db: Session = Depends(get_db)):
+    """Allowed after completion too: repair quotes come later. The outline and type stay frozen, and every
+    change is in the review history."""
+    finding = owned(db, Finding, finding_id, user, lock=True)
+    if finding.review_status == "deleted":
+        raise HTTPException(404, "Not found.")
+    if finding.review_status == "pending":
+        raise HTTPException(409, "Review this finding first.")
+    before = snapshot(finding)
+    finding.severity, finding.repair_cost = body.severity, body.repair_cost
+    if snapshot(finding) != before:
+        record(db, finding, user, "assessed", before)
     db.commit()
     return finding
 

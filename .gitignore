@@ -17,3 +17,4 @@ dist/
 *.coco/
 *.onnx
 !api/app/detector/model.onnx
+archive/

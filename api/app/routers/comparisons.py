@@ -8,7 +8,7 @@ from .. import storage
 from ..auth import current_user, owned
 from ..db import get_db
 from ..models import Comparison, ComparisonItem, Finding, Inspection, Photo, User
-from ..schemas import ComparisonOut, ItemOut, ItemPatch
+from ..schemas import ANGLES, ComparisonOut, ItemOut, ItemPatch
 from ..services import audit, compare, images
 
 router = APIRouter()
@@ -37,17 +37,22 @@ def create(inspection_id: uuid.UUID, user: User = Depends(current_user), db: Ses
         select(Photo).where(Photo.org_id == user.org_id, Photo.inspection_id.in_([ret.id, ret.pickup_id])))}
 
     def findings(photo):
-        return db.scalars(select(Finding).where(Finding.photo_id == photo.id, Finding.review_status != "deleted")
+        return [] if photo is None else db.scalars(select(Finding).where(Finding.photo_id == photo.id, Finding.review_status != "deleted")
                           .order_by(Finding.created_at, Finding.id)).all()
 
-    for angle in ("front", "back", "left", "right"):
-        before, after = photos[ret.pickup_id, angle], photos[ret.id, angle]
+    for angle in ANGLES:
+        before, after = photos.get((ret.pickup_id, angle)), photos.get((ret.id, angle))
         pickup_findings, return_findings = findings(before), findings(after)
         if not pickup_findings and not return_findings:
             continue
-        h = compare.align(images.decode(storage.get(before.storage_key)),
-                          images.decode(storage.get(after.storage_key)))
-        for p_id, r_id, verdict, reason, score in compare.match(pickup_findings, return_findings, h):
+        if before and after:
+            pairs = compare.match(pickup_findings, return_findings,
+                                  compare.align(images.decode(storage.get(before.storage_key)),
+                                                images.decode(storage.get(after.storage_key))))
+        else:  # an extra photo taken only once
+            pairs = compare.match(pickup_findings, return_findings, None,
+                                  f"There is no {'return' if before else 'pickup'} photo of this area.")
+        for p_id, r_id, verdict, reason, score in pairs:
             db.add(ComparisonItem(org_id=user.org_id, comparison_id=comparison.id, angle=angle,
                                   pickup_finding_id=p_id, return_finding_id=r_id, verdict=verdict,
                                   reason=reason, overlap=score))

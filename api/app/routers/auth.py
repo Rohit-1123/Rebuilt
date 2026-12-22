@@ -1,3 +1,4 @@
+import base64
 import secrets
 from datetime import timedelta
 
@@ -10,7 +11,7 @@ from ..auth import COOKIE, current_user, hasher, token_hash, verify
 from ..config import settings
 from ..db import get_db
 from ..models import LoginSession, Organisation, User, now
-from ..schemas import Login, Me, PasswordChange, Signup
+from ..schemas import CurrentPassword, Login, Me, NewAccount, PasswordChange, Recover, RecoveryCode, Signup
 from ..seed import create
 from ..services import audit, limits
 
@@ -19,7 +20,8 @@ router = APIRouter(prefix="/auth")
 
 def me_out(db: Session, user: User) -> Me:
     org = db.get(Organisation, user.org_id)
-    return Me(id=user.id, email=user.email, role=user.role, organisation=org.name, plan=org.plan)
+    return Me(id=user.id, email=user.email, role=user.role, organisation=org.name, plan=org.plan,
+              currency=org.currency, local=settings().local_app)
 
 
 def start_session(db: Session, user: User, response: Response) -> None:
@@ -31,7 +33,14 @@ def start_session(db: Session, user: User, response: Response) -> None:
                         secure=settings().cookie_secure)
 
 
-@router.post("/signup", response_model=Me, status_code=201)
+def new_recovery_code(user: User) -> str:
+    """80 random bits, so a plain hash is enough. The caller commits."""
+    code = base64.b32encode(secrets.token_bytes(10)).decode()
+    user.recovery_hash = token_hash(code)
+    return "-".join(code[i:i + 4] for i in range(0, 16, 4))
+
+
+@router.post("/signup", response_model=NewAccount, status_code=201)
 def signup(body: Signup, request: Request, response: Response, db: Session = Depends(get_db)):
     if not settings().signup_enabled:
         raise HTTPException(403, "Sign-up is closed.")
@@ -40,8 +49,9 @@ def signup(body: Signup, request: Request, response: Response, db: Session = Dep
         user = create(db, body.organisation, body.email.strip(), body.password)
     except IntegrityError:
         raise HTTPException(409, "That email already has an account.")
+    code = new_recovery_code(user)
     start_session(db, user, response)
-    return me_out(db, user)
+    return NewAccount(**me_out(db, user).model_dump(), recovery_code=code)
 
 
 @router.post("/login", response_model=Me)
@@ -57,6 +67,33 @@ def login(body: Login, request: Request, response: Response, db: Session = Depen
         raise HTTPException(401, "Wrong email or password.")
     start_session(db, user, response)
     return me_out(db, user)
+
+
+@router.post("/recover", response_model=NewAccount)
+def recover(body: Recover, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Swap a recovery code for a new password. The code works once; the answer carries the next one."""
+    limits.hit(f"recover-ip:{limits.client_ip(request)}", 20, 300)
+    limits.hit(f"recover:{body.email}", 10, 300)
+    given = token_hash("".join(c for c in body.code.upper() if c.isalnum()))
+    user = db.scalar(select(User).where(User.email == body.email, User.active).with_for_update())
+    if not user or not secrets.compare_digest(user.recovery_hash or "", given):
+        raise HTTPException(401, "Wrong email or recovery code.")
+    user.password_hash, code = hasher.hash(body.new), new_recovery_code(user)
+    db.execute(delete(LoginSession).where(LoginSession.user_id == user.id))
+    audit.record(db, user, "auth.recovered")
+    start_session(db, user, response)
+    return NewAccount(**me_out(db, user).model_dump(), recovery_code=code)
+
+
+@router.post("/recovery-code", response_model=RecoveryCode)
+def replace_recovery_code(body: CurrentPassword, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    limits.hit(f"password:{user.id}", 10, 300)
+    if not verify(user, body.password):
+        raise HTTPException(403, "Your password is wrong.")
+    code = new_recovery_code(db.get(User, user.id))
+    audit.record(db, user, "auth.recovery_code")
+    db.commit()
+    return RecoveryCode(recovery_code=code)
 
 
 @router.post("/password", status_code=204)

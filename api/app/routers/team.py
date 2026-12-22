@@ -65,7 +65,7 @@ def change(member_id: uuid.UUID, body: MemberPatch, user: User = Depends(manager
         member.role = body.role
     if body.reset_password:
         password = secrets.token_urlsafe(12)
-        member.password_hash = hasher.hash(password)
+        member.password_hash, member.recovery_hash = hasher.hash(password), None
         db.execute(delete(LoginSession).where(LoginSession.user_id == member.id))
         audit.record(db, user, "member.password_reset", member.id)
     db.commit()
@@ -77,6 +77,7 @@ def remove(member_id: uuid.UUID, user: User = Depends(manager), db: Session = De
     """The row stays (their inspections point at it) but the email and password are erased."""
     member = target(db, member_id, user)
     member.active, member.email, member.password_hash = False, f"removed-{member.id}@removed.invalid", "removed"
+    member.recovery_hash = None
     db.execute(delete(LoginSession).where(LoginSession.user_id == member.id))
     audit.record(db, user, "member.removed", member.id)
     db.commit()

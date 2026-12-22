@@ -6,7 +6,11 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from .detector import DAMAGE_TYPES
 
-Angle = Literal["front", "back", "left", "right"]
+SIDES = ("front", "back", "left", "right")  # every inspection needs these
+EXTRAS = ("interior", "roof", "windscreen", "wheel_front_left", "wheel_front_right", "wheel_back_left",
+          "wheel_back_right", *(f"close_up_{n}" for n in range(1, 9)))
+ANGLES = SIDES + EXTRAS  # also the order photos are shown in
+Angle = Literal[ANGLES]
 Verdict = Literal["existing", "possibly_new", "uncertain"]
 DamageType = Literal[DAMAGE_TYPES]
 Fraction = Annotated[float, Field(ge=0, le=1)]
@@ -56,6 +60,26 @@ class InspectionIn(BaseModel):
         return self
 
 
+class Handover(Out):
+    customer_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+    booking_ref: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
+    odometer: int | None = Field(None, ge=0, le=9_999_999)
+    fuel: int | None = Field(None, ge=0, le=8)
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+
+
+class SignatureIn(BaseModel):
+    name: Text
+    strokes: list[Annotated[list[tuple[Fraction, Fraction]], Field(min_length=1, max_length=2000)]] = Field(
+        min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def not_a_dot(self):
+        if sum(len(s) for s in self.strokes) < 5:
+            raise ValueError("The signature is empty.")
+        return self
+
+
 class InspectionSummary(Out):
     id: uuid.UUID
     vehicle_id: uuid.UUID
@@ -78,6 +102,8 @@ class FindingOut(Out):
     source: str
     review_status: str
     model_version: str
+    severity: str | None
+    repair_cost: int | None
 
 
 class Redaction(BaseModel):
@@ -102,7 +128,10 @@ class PhotoOut(Out):
     findings: list[FindingOut] = []
 
 
-class InspectionOut(InspectionSummary):
+class InspectionOut(InspectionSummary, Handover):
+    signature: list | None = None
+    signed_name: str | None = None
+    signed_at: datetime | None = None
     photos: list[PhotoOut]
     comparison_id: uuid.UUID | None = None
 
@@ -115,6 +144,11 @@ class FindingIn(BaseModel):
 class FindingPatch(BaseModel):
     damage_type: DamageType | None = None
     polygon: Polygon | None = None
+
+
+class Assessment(BaseModel):
+    severity: Literal["minor", "moderate", "severe"] | None = None
+    repair_cost: int | None = Field(None, ge=0, le=1_000_000_000)  # hundredths
 
 
 class RedactionsIn(BaseModel):
@@ -160,12 +194,36 @@ class Me(UserOut):
     role: str
     organisation: str
     plan: str
+    currency: str | None = None
+    local: bool = False  # the app and its database run on the user's own PC
+
+
+class NewAccount(Me):
+    recovery_code: str  # shown once
+
+
+class RecoveryCode(BaseModel):
+    recovery_code: str
+
+
+class CurrentPassword(BaseModel):
+    password: str = Field(max_length=200)
+
+
+class OrganisationPatch(BaseModel):
+    currency: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^([A-Za-z]{3})?$")]
 
 
 class Signup(BaseModel):
     organisation: Text
     email: Email
     password: Password
+
+
+class Recover(BaseModel):
+    email: Email
+    code: str = Field(max_length=100)
+    new: Password
 
 
 class PasswordChange(BaseModel):
@@ -259,3 +317,15 @@ class Redirect(BaseModel):
 class DeleteOrganisation(BaseModel):
     password: str = Field(max_length=200)
     organisation: str = Field(max_length=80)
+
+
+class BackupOut(BaseModel):
+    path: str
+    size: int
+
+
+class PhoneLink(BaseModel):
+    url: str
+    minutes: int
+    qr_size: int
+    qr_path: str

@@ -33,6 +33,7 @@ Type: dirifempty; Name: "{app}"
 
 [Icons]
 Name: "{autoprograms}\Rebuilt"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden -File ""{app}\windows\launch.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\windows\rebuilt.ico"
+Name: "{autoprograms}\Restore a Rebuilt backup"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -STA -ExecutionPolicy RemoteSigned -WindowStyle Hidden -File ""{app}\windows\restore.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\windows\rebuilt.ico"
 Name: "{autodesktop}\Rebuilt"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Hidden -File ""{app}\windows\launch.ps1"""; WorkingDir: "{app}"; IconFilename: "{app}\windows\rebuilt.ico"; Tasks: desktopicon
 
 [Run]

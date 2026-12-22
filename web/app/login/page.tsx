@@ -23,6 +23,7 @@ export default function Login() {
         <Alert>{error}</Alert>
         <button className="btn btn--primary" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
       </form>
+      <p><Link href="/recover">Forgot your password?</Link></p>
       <p className="muted">New here?</p>
       <Link href="/signup" className="btn">Create new account</Link>
     </main>

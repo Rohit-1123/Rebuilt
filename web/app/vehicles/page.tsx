@@ -9,6 +9,14 @@ export default function Vehicles() {
   const { data, error, reload } = useLoad<Vehicle[]>("/vehicles");
   const [adding, setAdding] = useState(false);
   const action = useAction();
+  const [query, setQuery] = useState("");
+  // Every word must appear somewhere; spaces and dashes in a plate do not matter.
+  const squash = (s: string) => s.toLowerCase().replace(/[\s-]/g, "");
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = data?.filter((v) => {
+    const text = `${v.plate} ${v.make} ${v.model} ${v.year ?? ""}`.toLowerCase();
+    return words.every((w) => text.includes(w)) || squash(v.plate).includes(squash(query));
+  }) ?? [];
 
   const add = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -40,9 +48,12 @@ export default function Vehicles() {
       )}
       {!data ? <Loading error={error} retry={reload} /> : data.length === 0 ? (
         <p className="muted">No vehicles yet. Add one to start an inspection.</p>
-      ) : (
+      ) : (<>
+        <label className="field">Search by plate, make or model
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+        <p className="muted" role="status">{query && (found.length ? `${found.length} found` : "No vehicle matches that search.")}</p>
         <ul className="ruled">
-          {data.map((v) => (
+          {found.map((v) => (
             <li key={v.id}>
               <Link href={`/vehicles/${v.id}`} className="flex items-center gap-3 py-2 no-underline">
                 <Thumb id={v.photo_id} />
@@ -52,7 +63,7 @@ export default function Vehicles() {
             </li>
           ))}
         </ul>
-      )}
+      </>)}
     </Shell>
   );
 }

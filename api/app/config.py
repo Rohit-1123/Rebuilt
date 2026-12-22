@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     signup_enabled: bool = True
     rate_per_minute: int = 600  # per signed-in user
     address_rate_per_minute: int = 3000  # flood guard; see DEVELOPMENT.md on proxies
+    local_app: bool = False  # set by dev.py: allows backups from the app and taking photos with a phone
+    phone_port: int = 47802
     metrics_token: str = ""  # empty: /metrics is off
     web_url: str = "http://localhost:3000"
     billing: str = "off"  # off | simulated | stripe (dev.py defaults to simulated)

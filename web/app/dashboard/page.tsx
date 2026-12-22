@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { label, when, type Dashboard } from "@/lib/api";
 import { useLoad } from "@/lib/useLoad";
+import UpdateNotice from "@/components/UpdateNotice";
 import { Loading, Shell, Thumb } from "@/components/ui";
 
 export default function DashboardPage() {
@@ -9,6 +10,7 @@ export default function DashboardPage() {
   return (
     <Shell>
       <h1>Dashboard</h1>
+      <UpdateNotice />
       {!data ? <Loading error={error} retry={reload} /> : (
         <>
           <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">

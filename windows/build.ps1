@@ -44,7 +44,7 @@ Invoke-Step 'Copy API' {
     Copy-Item "$root\api\dev.py", "$root\api\alembic.ini" "$out\api"
     New-Item -ItemType Directory -Force "$out\node", "$out\windows" | Out-Null
     Copy-Item (Get-Command node).Source "$out\node\node.exe"
-    Copy-Item "$PSScriptRoot\launch.ps1", "$PSScriptRoot\rebuilt.ico" "$out\windows"
+    Copy-Item "$PSScriptRoot\launch.ps1", "$PSScriptRoot\restore.ps1", "$PSScriptRoot\rebuilt.ico" "$out\windows"
 }
 Invoke-Step 'Make installer' {
     $iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",

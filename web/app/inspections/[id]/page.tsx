@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ANGLES, DAMAGE_TYPES, api, label, type Comparison, type Inspection, type Point } from "@/lib/api";
+import { ANGLES, DAMAGE_TYPES, SIDES, api, label, type Comparison, type Inspection, type Point } from "@/lib/api";
 import { useAction, useLoad } from "@/lib/useLoad";
 import { Alert, Loading, MockBanner, Shell, canManage, useMe } from "@/components/ui";
 import PhotoView from "@/components/PhotoView";
+import Assess from "@/components/Assess";
+import { HandoverFacts, HandoverForm, Signature } from "@/components/Handover";
 
 function Review() {
   const { id } = useParams<{ id: string }>();
@@ -32,7 +34,7 @@ function Review() {
   const open = data.status === "draft";
   const findings = photo?.findings.map((f, i) => ({ ...f, n: i + 1 })) ?? [];
   const pending = data.photos.flatMap((p) => p.findings).filter((f) => f.review_status === "pending").length;
-  const blocker = data.photos.length < 4 ? "Take all four photos first."
+  const blocker = SIDES.some((s) => !data.photos.some((p) => p.angle === s)) ? "Take all four sides first."
     : waiting ? "Detection is still running."
     : data.photos.some((p) => p.detection_status === "failed") ? "Retry the failed detection first."
     : pending ? `${pending} finding${pending > 1 ? "s" : ""} left to review.` : "";
@@ -79,10 +81,10 @@ function Review() {
       ) : (
         <>
           <div className="grid grid-cols-4 gap-2" role="group" aria-label="Vehicle side">
-            {ANGLES.map((a) => {
+            {ANGLES.filter((a) => SIDES.includes(a) || data.photos.some((x) => x.angle === a)).map((a) => {
               const p = data.photos.find((x) => x.angle === a);
               return (
-                <button key={a} className="btn !px-1" aria-pressed={a === photo.angle} disabled={!p}
+                <button key={a} className="btn !px-1 !whitespace-normal" aria-pressed={a === photo.angle} disabled={!p}
                         onClick={() => { setDrawing(undefined); router.replace(`?angle=${a}`, { scroll: false }); }}>
                   {label(a)}
                 </button>
@@ -139,6 +141,7 @@ function Review() {
                             onClick={() => confirm(`Delete finding ${f.n}?`) && change(`/findings/${f.id}`, "DELETE")}>Delete</button>
                   </div>
                 )}
+                {f.review_status !== "pending" && <Assess finding={f} name={`finding ${f.n}`} reload={reload} />}
               </li>
             ))}
           </ul>
@@ -149,13 +152,22 @@ function Review() {
                 {DAMAGE_TYPES.map((t) => <option key={t} value={t}>{label(t)}</option>)}
               </select>
               <button className="btn" onClick={() => setDrawing({ points: [] })}>Add damage</button>
-              <Link className="btn" href={`/inspections/${id}/capture`}>Retake photos</Link>
+              <Link className="btn" href={`/inspections/${id}/capture`}>Retake or add photos</Link>
             </div>
           )}
         </>
       )}
+      <h2>Handover details</h2>
+      {open ? <HandoverForm data={data} reload={reload} /> : (
+        <>
+          <HandoverFacts data={data} />
+          <h2>Customer signature</h2>
+          <Signature data={data} reload={reload} />
+        </>
+      )}
       {open ? (
         <>
+          <p className="muted">Save the handover details before completing.</p>
           {blocker && <p className="muted">{blocker}</p>}
           <button className="btn btn--primary" disabled={!!blocker || action.busy}
                   onClick={() => confirm("Complete this inspection? It cannot be changed afterwards.")

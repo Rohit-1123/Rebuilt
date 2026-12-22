@@ -58,11 +58,19 @@ HTTPS tunnel or a local certificate and set `COOKIE_SECURE=true`.
 
 Roles: **owner** (everything, including plan, members and deleting the organisation), **manager** (inspectors,
 disputes, deletion, audit log), **inspector** (vehicles, inspections, disputes). There is no email service, so new
-members and password resets get a temporary password that is shown once. A locked-out sole owner has no reset
-path yet.
+members and password resets get a temporary password that is shown once. Anyone can also
+reset their own password at `/recover` with the one-use recovery code from sign-up or the Account screen.
 
 Organisations are separated twice: every query filters by organisation, and PostgreSQL row-level security
 (role `rebuilt_app`) blocks other rows even if a query forgets.
+
+## Local-only features
+
+`dev.py` sets `LOCAL_APP=true` when it runs its own PostgreSQL. That turns on the backup button, the update notice and
+phone capture. Leave it off when hosting: a backup holds every organisation.
+
+Phone capture (`api/app/phone.py`) opens a second listener on port 47802 (`PHONE_PORT`) on all network interfaces, only
+while a link is active. It serves nothing but the photo page for that link.
 
 ## Payments
 

@@ -27,7 +27,7 @@ def test_quality_checks_and_override(client):
     junk = client.put(f"/api/v1/inspections/{inspection}/photos/front",
                       files={"file": ("x.jpg", b"not an image", "image/jpeg")})
     assert junk.status_code == 422
-    assert put(client, inspection, "roof", picture()).status_code == 422
+    assert put(client, inspection, "engine", picture()).status_code == 422
 
 
 def test_detection_and_retake(client):

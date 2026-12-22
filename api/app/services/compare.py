@@ -47,10 +47,10 @@ def overlap(a: list, b: list) -> float:
     return int((ma & mb).sum()) / union if union else 0.0
 
 
-def match(pickup: list, ret: list, h: np.ndarray | None) -> list[tuple]:
+def match(pickup: list, ret: list, h: np.ndarray | None,
+          why: str = "The two photos could not be lined up.") -> list[tuple]:
     """pickup/ret are findings of one angle. Returns (pickup_id, return_id, verdict, reason, overlap)."""
     if h is None:
-        why = "The two photos could not be lined up."
         return ([(None, r.id, "uncertain", why, None) for r in ret]
                 + [(p.id, None, "uncertain", why, None) for p in pickup])
     warps = [warp(r.polygon, h) for r in ret]

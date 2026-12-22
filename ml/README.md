@@ -25,6 +25,16 @@ Your own photos, or ones licensed for commercial use. Add a row to `sources.csv`
 CarDD, including copies of it uploaded under another licence (file names `000001.jpg` to `004000.jpg` with its six
 classes are one sign). Take whole-side and close-up shots, in different light, and include undamaged panels.
 
+Inspections completed in the app are already labelled. Close the app, then export them from `api/`:
+
+```powershell
+$env:REBUILT_DATA = "$env:LOCALAPPDATA\Rebuilt"   # the installed app's data; leave out for a source checkout
+uv run python -m app.export_training ../ml/data/<name>
+```
+
+Only photos whose face and plate blurring was confirmed (on the Report screen) are exported. Go straight to `ml/train.py`;
+you still need people's permission to train on photos of their vehicles.
+
 ## 2. Annotate in Roboflow
 
 Create an **Instance Segmentation** project with these classes: `scratch`, `dent`, `crack`, `broken_glass`,

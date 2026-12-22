@@ -8,12 +8,20 @@ from sqlalchemy.orm import Session
 from ..auth import COOKIE, owner, verify
 from ..db import factory, get_db
 from ..models import Base, Organisation, User
-from ..schemas import DeleteOrganisation
-from ..services import cleanup, limits
+from ..schemas import DeleteOrganisation, OrganisationPatch
+from ..services import audit, cleanup, limits
 from .billing import key
 
 log = logging.getLogger(__name__)
 router = APIRouter()
+
+
+@router.patch("/organisation", status_code=204)
+def change(body: OrganisationPatch, user: User = Depends(owner), db: Session = Depends(get_db)):
+    """The currency is a label: amounts already entered are not converted."""
+    db.get(Organisation, user.org_id).currency = body.currency or None
+    audit.record(db, user, "organisation.currency", currency=body.currency)
+    db.commit()
 
 
 @router.delete("/organisation", status_code=204)

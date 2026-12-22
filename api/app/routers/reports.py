@@ -8,8 +8,8 @@ from .. import storage
 from ..auth import current_user, owned
 from ..db import get_db
 from ..models import (Comparison, ComparisonItem, DetectionRun, Finding, FindingEvent, Inspection, Photo, Report,
-                      User, Vehicle, now)
-from ..schemas import RedactionsIn, ReportOut
+                      Organisation, User, Vehicle, now)
+from ..schemas import ANGLES, RedactionsIn, ReportOut
 from ..services import audit, report
 
 router = APIRouter()
@@ -31,9 +31,8 @@ def create(inspection_id: uuid.UUID, user: User = Depends(current_user), db: Ses
     inspection = owned(db, Inspection, inspection_id, user)
     if inspection.status != "completed":
         raise HTTPException(409, "Complete the inspection first.")
-    order = ["front", "back", "left", "right"]
     photos = sorted(db.scalars(select(Photo).where(Photo.inspection_id == inspection.id)),
-                    key=lambda p: order.index(p.angle))
+                    key=lambda p: ANGLES.index(p.angle))
     if any(p.redaction_confirmed_at is None for p in photos):
         raise HTTPException(409, "Check the face and plate blurring on every photo first.")
     ids = [p.id for p in photos]
@@ -53,7 +52,7 @@ def create(inspection_id: uuid.UUID, user: User = Depends(current_user), db: Ses
         owned(db, Vehicle, inspection.vehicle_id, user), inspection,
         [(p, storage.get(p.storage_key),
           [f for f in findings if f.photo_id == p.id and f.review_status != "deleted"]) for p in photos],
-        events, verdicts, mock)
+        events, verdicts, mock, db.get(Organisation, user.org_id).currency)
     report_id = uuid.uuid4()
     row = Report(id=report_id, org_id=user.org_id, inspection_id=inspection.id,
                  storage_key=f"{user.org_id}/reports/{report_id}.pdf")

@@ -25,6 +25,7 @@ class Organisation(Base):
     org_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     name: Mapped[str]
     plan: Mapped[str] = mapped_column(default="free", server_default="free")
+    currency: Mapped[str | None]  # shown next to repair costs, for example INR
     stripe_customer_id: Mapped[str | None]
     stripe_subscription_id: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(default=now)
@@ -58,6 +59,7 @@ class User(Scoped, Base):
     password_hash: Mapped[str]
     role: Mapped[str] = mapped_column(default="inspector", server_default="owner")
     active: Mapped[bool] = mapped_column(default=True, server_default="true")
+    recovery_hash: Mapped[str | None]  # one-use code for a forgotten password
 
 
 class LoginSession(Scoped, Base):
@@ -86,13 +88,21 @@ class Inspection(Scoped, Base):
     status: Mapped[str] = mapped_column(default="draft")  # draft | completed
     created_by: Mapped[uuid.UUID]
     completed_at: Mapped[datetime | None]
+    customer_name: Mapped[str | None]
+    booking_ref: Mapped[str | None]
+    odometer: Mapped[int | None]
+    fuel: Mapped[int | None]  # eighths of a tank
+    notes: Mapped[str | None]
+    signature: Mapped[list | None]  # pen strokes: [[[x, y], ...], ...] as fractions of the box
+    signed_name: Mapped[str | None]
+    signed_at: Mapped[datetime | None]
 
 
 class Photo(Scoped, Base):
     __tablename__ = "photos"
     __table_args__ = args(("inspection_id", "inspections"), extra=(UniqueConstraint("inspection_id", "angle"),))
     inspection_id: Mapped[uuid.UUID]
-    angle: Mapped[str]
+    angle: Mapped[str]  # one of schemas.ANGLES
     storage_key: Mapped[str]
     sha256: Mapped[str]
     width: Mapped[int]
@@ -128,6 +138,8 @@ class Finding(Scoped, Base):
     review_status: Mapped[str] = mapped_column(default="pending")  # pending | accepted | corrected | deleted
     model_version: Mapped[str]  # "manual" for findings a person added
     reviewed_by: Mapped[uuid.UUID | None]
+    severity: Mapped[str | None]  # minor | moderate | severe
+    repair_cost: Mapped[int | None]  # hundredths of the currency
 
 
 class FindingEvent(Scoped, Base):
@@ -135,7 +147,7 @@ class FindingEvent(Scoped, Base):
     __table_args__ = args(("finding_id", "findings"), ("user_id", "users"))
     finding_id: Mapped[uuid.UUID]
     user_id: Mapped[uuid.UUID]
-    action: Mapped[str]  # added | accepted | corrected | deleted
+    action: Mapped[str]  # added | accepted | corrected | assessed | deleted
     before: Mapped[dict | None]
     after: Mapped[dict | None]
 

@@ -36,6 +36,7 @@ def database() -> None:
             print(f"Waiting for PostgreSQL ({type(error).__name__})", flush=True)
             time.sleep(3)
     os.environ["DATABASE_URL"] = _server.get_uri()
+    os.environ.setdefault("LOCAL_APP", "true")
     settings.cache_clear()
 
 

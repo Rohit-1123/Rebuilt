@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, FastAPI, Request
 
 from .config import settings
 from .detector import get_detector
-from .routers import (auth, billing, comparisons, dashboard, findings, inspections, ops, organisation, reports, team,
+from .routers import (auth, billing, comparisons, dashboard, findings, inspections, local, ops, organisation, reports, team,
                       vehicles)
 from .services import jobs, limits
 
@@ -44,7 +44,7 @@ async def observe(request: Request, call_next):
 
 
 api = APIRouter(prefix="/api/v1", dependencies=[Depends(limits.general)])
-for module in (auth, vehicles, dashboard, inspections, findings, comparisons, reports, team, billing, organisation):
+for module in (auth, vehicles, dashboard, inspections, findings, comparisons, reports, team, billing, organisation, local):
     api.include_router(module.router)
 app.include_router(api)
 app.include_router(ops.router, prefix="/api/v1")  # not rate limited

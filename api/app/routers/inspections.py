@@ -10,11 +10,11 @@ from ..auth import current_user, manager, owned
 from ..db import get_db
 from ..detector import get_detector
 from ..models import Comparison, DetectionRun, Finding, Inspection, Photo, User, Vehicle, now
-from ..schemas import Angle, FindingOut, InspectionIn, InspectionOut, InspectionSummary, PhotoOut
+from ..schemas import (ANGLES, EXTRAS, SIDES, Angle, FindingOut, Handover, InspectionIn, InspectionOut, PhotoOut,
+                       SignatureIn)
 from ..services import audit, cleanup, images, jobs, plans
 
 router = APIRouter()
-ANGLES = ("front", "back", "left", "right")
 MAX_UPLOAD = 15 * 1024 * 1024
 
 
@@ -39,8 +39,8 @@ def detail(db: Session, inspection: Inspection) -> InspectionOut:
         item.findings = [FindingOut.model_validate(f) for f in findings if f.photo_id == photo.id]
         out.append(item)
     comparison_id = db.scalar(select(Comparison.id).where(Comparison.return_id == inspection.id))
-    return InspectionOut(**InspectionSummary.model_validate(inspection).model_dump(),
-                         photos=out, comparison_id=comparison_id)
+    own = {name: getattr(inspection, name) for name in InspectionOut.model_fields if hasattr(inspection, name)}
+    return InspectionOut(**own, photos=out, comparison_id=comparison_id)
 
 
 def draft(db: Session, inspection_id: uuid.UUID, user: User) -> Inspection:
@@ -62,12 +62,14 @@ def new_run(db: Session, photo: Photo) -> DetectionRun:
 @router.post("/inspections", response_model=InspectionOut, status_code=201)
 def create(body: InspectionIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     owned(db, Vehicle, body.vehicle_id, user)
+    same_customer = {}
     if body.pickup_id:
         pickup = owned(db, Inspection, body.pickup_id, user)
         if pickup.vehicle_id != body.vehicle_id or pickup.kind != "pickup" or pickup.status != "completed":
             raise HTTPException(422, "Choose a completed pickup inspection of this vehicle.")
+        same_customer = {"customer_name": pickup.customer_name, "booking_ref": pickup.booking_ref}
     plans.require_room(db, user.org_id, "inspections_per_month")
-    inspection = Inspection(org_id=user.org_id, created_by=user.id, **body.model_dump())
+    inspection = Inspection(org_id=user.org_id, created_by=user.id, **body.model_dump(), **same_customer)
     db.add(inspection)
     db.flush()
     audit.record(db, user, "inspection.created", inspection.id)
@@ -78,6 +80,33 @@ def create(body: InspectionIn, user: User = Depends(current_user), db: Session =
 @router.get("/inspections/{inspection_id}", response_model=InspectionOut)
 def get(inspection_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
     return detail(db, owned(db, Inspection, inspection_id, user))
+
+
+@router.put("/inspections/{inspection_id}/handover", response_model=InspectionOut)
+def handover(inspection_id: uuid.UUID, body: Handover, user: User = Depends(current_user),
+             db: Session = Depends(get_db)):
+    inspection = draft(db, inspection_id, user)
+    for name, value in body.model_dump().items():
+        setattr(inspection, name, None if value == "" else value)
+    audit.record(db, user, "inspection.handover", inspection.id)
+    db.commit()
+    return detail(db, inspection)
+
+
+@router.post("/inspections/{inspection_id}/signature", response_model=InspectionOut)
+def sign(inspection_id: uuid.UUID, body: SignatureIn, user: User = Depends(current_user),
+         db: Session = Depends(get_db)):
+    """Signed once, after completion, so what the customer signed cannot change afterwards."""
+    inspection = owned(db, Inspection, inspection_id, user, lock=True)
+    if inspection.status != "completed":
+        raise HTTPException(409, "Complete the inspection before it is signed.")
+    if inspection.signed_at:
+        raise HTTPException(409, "This inspection is already signed.")
+    inspection.signature = body.model_dump(mode="json")["strokes"]
+    inspection.signed_name, inspection.signed_at = body.name, now()
+    audit.record(db, user, "inspection.signed", inspection.id)
+    db.commit()
+    return detail(db, inspection)
 
 
 @router.put("/inspections/{inspection_id}/photos/{angle}", response_model=InspectionOut)
@@ -118,6 +147,24 @@ def upload(inspection_id: uuid.UUID, angle: Angle, file: UploadFile, force: bool
     return detail(db, inspection)
 
 
+@router.delete("/inspections/{inspection_id}/photos/{angle}", response_model=InspectionOut)
+def remove_extra(inspection_id: uuid.UUID, angle: Angle, user: User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    """The four sides can only be retaken; extra photos can be removed."""
+    inspection = draft(db, inspection_id, user)
+    if angle not in EXTRAS:
+        raise HTTPException(409, "Retake this photo instead of removing it.")
+    photo = db.scalar(select(Photo).where(Photo.inspection_id == inspection.id, Photo.angle == angle))
+    if not photo:
+        raise HTTPException(404, "Not found.")
+    key = photo.storage_key
+    db.delete(photo)
+    audit.record(db, user, "photo.removed", photo.id, angle=angle)
+    db.commit()
+    cleanup.delete_files([key])
+    return detail(db, inspection)
+
+
 @router.get("/photos/{photo_id}/image")
 def image(photo_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
     photo = owned(db, Photo, photo_id, user)
@@ -140,7 +187,7 @@ def retry(photo_id: uuid.UUID, user: User = Depends(current_user), db: Session =
 def complete(inspection_id: uuid.UUID, user: User = Depends(current_user), db: Session = Depends(get_db)):
     inspection = draft(db, inspection_id, user)
     result = detail(db, inspection)
-    if len(result.photos) != len(ANGLES):
+    if not {p.angle for p in result.photos}.issuperset(SIDES):
         raise HTTPException(409, "Take all four photos first.")
     if any(p.detection_status != "done" for p in result.photos):
         raise HTTPException(409, "Detection has not finished for every photo.")
