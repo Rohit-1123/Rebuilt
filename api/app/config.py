@@ -28,7 +28,7 @@ class Settings(BaseSettings):
 
     signup_enabled: bool = True
     rate_per_minute: int = 600  # per signed-in user
-    address_rate_per_minute: int = 3000  # flood guard; see README on proxies
+    address_rate_per_minute: int = 3000  # flood guard; see DEVELOPMENT.md on proxies
     metrics_token: str = ""  # empty: /metrics is off
     web_url: str = "http://localhost:3000"
     billing: str = "off"  # off | simulated | stripe (dev.py defaults to simulated)
